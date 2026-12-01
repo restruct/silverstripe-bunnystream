@@ -155,12 +155,10 @@
                 url += '&SecurityID=' + encodeURIComponent(securityToken);
             }
 
-            //fetch(createUrl + '?title=' + encodeURIComponent(file.name), {
             fetch(url, {
                 credentials: 'same-origin',
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
-            //.then(function(r) { return r.json(); })
             .then(function(r) {
                 // A refused request (403 no CMS access, 400 missing/expired token) comes back as
                 // an HTML or plain-text error page, not JSON. Parsing it would only surface an

@@ -434,7 +434,6 @@ class BunnyVideo extends DataObject
         # Issue #4: a title set in the Bunny dashboard may exceed the Varchar(255) column; on
         # framework 6 the write would then throw, and getCMSFields() swallows sync errors, so the
         # record would silently stop updating. Cut to 255 characters (multibyte-safe).
-        //$this->Title = $data->title ?? $this->Title;
         $this->Title = isset($data->title) ? mb_substr((string) $data->title, 0, 255) : $this->Title;
         $this->Status = $data->status ?? $this->Status;
         $this->Duration = $data->length ?? $this->Duration;
@@ -727,7 +726,6 @@ class BunnyVideo extends DataObject
         # unconditionally is a fatal there. On 6, curr() simply returns null on an empty stack; on 5,
         # curr() raises a warning in that case (a delete from a task or queued job has no controller),
         # so has_curr() is still asked first where it exists. SSKB profiles/core-principles.md.
-        //$controller = Controller::has_curr() ? Controller::curr() : null;
         $controller = (method_exists(Controller::class, 'has_curr') && !Controller::has_curr())
             ? null
             : Controller::curr();

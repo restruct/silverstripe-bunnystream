@@ -144,19 +144,7 @@ class BunnyUploadFieldAccessTest extends SapphireTest
     {
         # Changed on purpose with issue #6 (review decision, 2026-10-08): createUpload() follows
         # BunnyVideo::canCreate(), which needs access to the VideoAdmin section, no longer any CMS
-        # access. Before, this test asserted that an editor of one other section could upload;
-        # its original comment and body are kept below.
-        # (1.1.0:) Only one specific section's code (not LeftAndMain, not VideoAdmin, not ADMIN): the field
-        # can sit in that section's edit form, so its editors must be able to upload.
-        //$this->logInWithPermission('CMS_ACCESS_SomeOtherSection');
-        //MockBunnyClient::queue(new Response(200, [], json_encode(['guid' => 'section-guid'])));
-        //
-        //$response = $this->makeField()->createUpload();
-        //
-        //$this->assertSame(200, $response->getStatusCode());
-        //$data = json_decode($response->getBody(), true);
-        //$this->assertSame('section-guid', $data['videoGuid']);
-        //$this->assertSame(1, BunnyVideo::get()->count());
+        # access. Before, this test asserted that an editor of one other section could upload.
         $this->logInWithPermission('CMS_ACCESS_SomeOtherSection');
         MockBunnyClient::queue(new Response(200, [], json_encode(['guid' => 'section-guid'])));
 

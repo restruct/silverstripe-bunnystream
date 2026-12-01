@@ -51,7 +51,6 @@ class BunnyUploadField extends FormField
         # required_permission_codes), narrower than the 'CMS_ACCESS' above on purpose, as a video
         # registered here is then managed by the same rule. A project that changes canCreate()
         # through an extension changes this endpoint with it instead of the two drifting apart.
-        //if (!Permission::check('CMS_ACCESS')) {
         if (!BunnyVideo::singleton()->canCreate()) {
             return Controller::curr()->httpError(403, 'Not allowed to upload videos');
         }
@@ -75,7 +74,6 @@ class BunnyUploadField extends FormField
         if ($title !== null && !is_string($title)) {
             return Controller::curr()->httpError(400, 'Invalid title');
         }
-        //$title = $request->getVar('title') ?: 'Untitled';
         $title = $title ?: 'Untitled';
 
         $client = BunnyStreamClient::create();
@@ -98,7 +96,6 @@ class BunnyUploadField extends FormField
         # longer file name must not fail the write (framework 6 validates the length and throws,
         # leaving the remote video orphaned). Cut to 255 characters with mb_substr, as both the
         # validator and the column count characters, not bytes. Bunny keeps the full name.
-        //$BunnyVideo->Title = $title;
         $BunnyVideo->Title = mb_substr($title, 0, 255);
         $BunnyVideo->Status = BunnyStreamClient::STATUS_CREATED;
         $BunnyVideo->write();
@@ -120,7 +117,6 @@ class BunnyUploadField extends FormField
         $name = $this->getName();
         # FormField::Value() was removed in Silverstripe 6; dataValue() returns the same raw
         # value on both 5 and 6.
-        //$value = $this->Value();
         $value = $this->dataValue();
         $createUrl = $this->Link('createUpload');
 
@@ -176,7 +172,6 @@ EXISTING;
         # (4.3.1) in the module's own exposed client/dist rather than a CDN URL at a floating major:
         # a new 4.x publish or a tampered CDN response can no longer change what runs here, and the
         # CMS needs no third-party origin (issue #5). Update procedure: the README next to the file.
-        //Requirements::javascript('https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js');
         Requirements::javascript('restruct/silverstripe-bunnystream:client/dist/js/vendor/tus-js-client/tus.min.js');
         Requirements::javascript('restruct/silverstripe-bunnystream:client/dist/js/bunny-upload-field.js');
 
