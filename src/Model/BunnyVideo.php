@@ -251,16 +251,16 @@ class BunnyVideo extends DataObject
      * key can be set), but only these are surfaced in the CMS and acted on
      * when building the embed:
      *
-     *  - enforceFullWatch (bool): client-side seek-clamp — the player may not
-     *    be skipped past the furthest point watched. Emitted as the
-     *    data-enforce-full-watch iframe attribute; enforcement lives in
-     *    video-player-mixin.js (Bunny has no native "disable seek" param).
+     *  - enforceFullWatch (bool): a flag for a client-side seek-clamp (the
+     *    player may not be skipped past the furthest point watched). Emitted
+     *    only as the data-enforce-full-watch iframe attribute; enforcement is
+     *    up to the site's front-end JavaScript, the module does not enforce it
+     *    (Bunny has no native "disable seek" param).
      *  - rememberPosition (bool): real Bunny embed param — resume at last
      *    position. Default true (matches the library-level player config);
      *    set false per-video to override.
      *  - t (string): real Bunny embed param — start offset ("90s", "1h2m3s",
-     *    "hh:mm:ss"). PREPARED for future use (e.g. several questions keyed to
-     *    timestamps of one video); no dedicated UI emphasis yet.
+     *    "hh:mm:ss"). Sent with every embed: the player starts at that point.
      */
     private const KNOWN_PLAYER_OPTIONS = ['enforceFullWatch', 'rememberPosition', 't'];
 
@@ -357,8 +357,9 @@ class BunnyVideo extends DataObject
     }
 
     /**
-     * Behavioural flags emitted as iframe data-attributes (read by
-     * video-player-mixin.js), not as embed query params.
+     * Behavioural flags emitted as iframe data-attributes, not as embed query
+     * params. Nothing in this module reads them: enforcement is up to the
+     * site's front-end JavaScript.
      *
      * @return array<string,string> e.g. ['data-enforce-full-watch' => '1']
      */
@@ -548,11 +549,11 @@ class BunnyVideo extends DataObject
             CompositeField::create(
                 HeaderField::create('PlayerOptionsHeader', 'Afspeelopties', 4),
                 CheckboxField::create('EnforceFullWatch', 'Volledig bekijken afdwingen')
-                    ->setDescription('Voorkomt vooruitspoelen — de kijker kan niet verder dan het verst bekeken punt (terugspoelen mag wel).'),
+                    ->setDescription('Zet data-enforce-full-watch op de speler. Het afdwingen (niet verder spoelen dan het verst bekeken punt) moet de front-end JavaScript van de site doen: Bunny kent geen parameter om vooruitspoelen te blokkeren.'),
                 CheckboxField::create('RememberPosition', 'Positie onthouden')
                     ->setDescription('Hervat de video op de laatst bekeken positie (standaard aan).'),
                 TextField::create('StartTime', 'Starttijd (optioneel)')
-                    ->setDescription('Begintijd, bijv. "90s" of "1m30s". Gereserveerd voor toekomstig gebruik (meerdere vragen op één video).')
+                    ->setDescription('Begintijd, bijv. "90s" of "1m30s": de speler start op dat punt.')
             )
         );
 
