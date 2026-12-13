@@ -5,7 +5,7 @@ manage them in a section of their own, and embed them with Bunny's player. The v
 passes through your server: the editor's browser uploads it to Bunny, and Silverstripe keeps a
 record of each video with the metadata Bunny reports back. For Silverstripe 5 and 6.
 
-![The "Video's" section of the Silverstripe CMS: a list of five videos, each with a poster thumbnail, title, status (four "Gereed", one "Transcoding..."), duration, size and dimensions](docs/images/video-admin.png)
+![The "Videos" section of the Silverstripe CMS: a list of five videos, each with a poster thumbnail, title, status (four "Ready", one "Transcoding"), duration, size and dimensions](docs/images/video-admin.png)
 
 *Maintained by [Restruct](https://github.com/restruct). If this module saves you time, you can
 [support ongoing maintenance](https://github.com/sponsors/restruct).*
@@ -26,7 +26,7 @@ This module adds that link:
   Bunny with a progress bar, and the relation is set when it finishes.
 * **`BunnyVideo`**, a DataObject per video: title, description, status, duration, dimensions,
   storage size, an optional poster image, and per-video player options.
-* **`VideoAdmin`**, a "Video's" section in the CMS listing every video with its thumbnail, status,
+* **`VideoAdmin`**, a "Videos" section in the CMS listing every video with its thumbnail, status,
   duration, size and dimensions (above).
 * **`BunnyStreamClient`**, a small client for the Bunny Stream API (create, get, list, delete),
   TUS upload signing, thumbnail URLs and (signed) embed URLs.
@@ -63,9 +63,9 @@ class Lesson extends DataObject
 }
 ```
 
-Without a video, the field offers a file input and a "Video uploaden" button:
+Without a video, the field offers a file input and an "Upload video" button:
 
-![A BunnyUploadField with a video file picked: a file input showing "templates-walkthrough.mp4", a "Video uploaden" button, and the field description "MP4, MOV, ..." below](docs/images/upload-field-empty.png)
+![A BunnyUploadField with a video file picked: a file input showing "templates-walkthrough.mp4", an "Upload video" button, and the field description "MP4, MOV, ..." below](docs/images/upload-field-empty.png)
 
 What happens on upload:
 
@@ -76,15 +76,15 @@ What happens on upload:
 3. When it finishes, the new record's ID is put in the field, so saving the form sets the relation.
 
 With a video attached the field shows its thumbnail, title, status and duration, and an
-"Ontkoppelen" button that clears the relation (the video itself is kept):
+"Detach" button that clears the relation (the video itself is kept):
 
-![The edit form of a record called "Lesson 1: Getting started" in the Silverstripe CMS, whose Video field shows the attached video "Welcome to the course" with a poster thumbnail, status "Gereed", duration 1:42 and an "Ontkoppelen" button](docs/images/upload-field-attached.png)
+![The edit form of a record called "Lesson 1: Getting started" in the Silverstripe CMS, whose Video field shows the attached video "Welcome to the course" with a poster thumbnail, status "Ready", duration 1:42 and a "Detach" button](docs/images/upload-field-attached.png)
 
 `createUpload` refuses anyone `BunnyVideo::canCreate()` refuses (403; by default anyone without
-access to the "Video's" section, see [Who may manage videos](#who-may-manage-videos)), any request
+access to the "Videos" section, see [Who may manage videos](#who-may-manage-videos)), any request
 without the form's security token (400), and a malformed title (400); the field's JavaScript sends
 the token as `SecurityID`. Do not put the field on a public front-end form: visitors and members
-without access to the "Video's" section are refused, so it cannot work there.
+without access to the "Videos" section are refused, so it cannot work there.
 
 ### Embed a video
 
@@ -103,16 +103,16 @@ library-level autoplay setting does not apply unless you ask for it. In a templa
 
 ### Per-video player options
 
-Each video carries a small JSON store of player options, editable in the CMS under "Afspeelopties"
+Each video carries a small JSON store of player options, editable in the CMS under "Player options"
 on the video's edit form:
 
-![A video's edit form in the CMS: the embedded player at the top (a placeholder here), then Titel and Beschrijving, the "Afspeelopties" group with "Volledig bekijken afdwingen", "Positie onthouden" and "Starttijd", the read-only metadata (Video GUID, status, duration, size, dimensions) and a poster image upload field](docs/images/video-edit.png)
+![A video's edit form in the CMS: the embedded player at the top (a placeholder here), then Title and Description, the "Player options" group with "Enforce full watch", "Remember position" and "Start time", the read-only metadata (Video GUID, status, duration, size, dimensions) and a poster image upload field](docs/images/video-edit.png)
 
 | Option | CMS field | Default | Effect |
 |--------|-----------|---------|--------|
-| `rememberPosition` | Positie onthouden | on | Bunny embed parameter: resume where the viewer stopped. Always sent, so a per-video "off" overrides the library setting. |
-| `t` | Starttijd | none | Bunny embed parameter: start offset, eg `90s`, `1m30s`, `hh:mm:ss`. |
-| `enforceFullWatch` | Volledig bekijken afdwingen | off | Emitted as a `data-enforce-full-watch="1"` attribute on the iframe. **The module does not enforce it**: Bunny has no "disable seeking" parameter, so your front-end JavaScript has to read the attribute and act on it (eg through Bunny's player.js API). |
+| `rememberPosition` | Remember position | on | Bunny embed parameter: resume where the viewer stopped. Always sent, so a per-video "off" overrides the library setting. |
+| `t` | Start time | none | Bunny embed parameter: start offset, eg `90s`, `1m30s`, `hh:mm:ss`; the player starts there. |
+| `enforceFullWatch` | Enforce full watch | off | Emitted as a `data-enforce-full-watch="1"` attribute on the iframe. **The module does not enforce it**: Bunny has no "disable seeking" parameter, so your front-end JavaScript has to read the attribute and act on it (eg through Bunny's player.js API). |
 
 From PHP: `getPlayerOption($key, $default)`, `setPlayerOption($key, $value)` (`null` removes the
 key), `getPlayerQueryParams()` and `getPlayerDataAttributes()`. Other keys can be stored too; only
@@ -129,14 +129,14 @@ show the player.
 
 ### Where a video is used
 
-When records point at a video through a `has_one`, its edit form has a "Gebruikt door (n)" tab
+When records point at a video through a `has_one`, its edit form has a "Used by (n)" tab
 listing them, found by scanning the data model, so the module needs no configuration for your
 classes. The same list is available as `getUsages()`.
 
 ### Who may manage videos
 
 `BunnyVideo::canView()`, `canEdit()`, `canCreate()` and `canDelete()` all require what opening the
-"Video's" section (`VideoAdmin`) requires: ADMIN or `CMS_ACCESS_LeftAndMain` (access to all CMS
+"Videos" section (`VideoAdmin`) requires: ADMIN or `CMS_ACCESS_LeftAndMain` (access to all CMS
 sections), or else every code in `VideoAdmin`'s `required_permission_codes`. Out of the box that
 is `CMS_ACCESS_LeftAndMain`, so an editor with access to only some sections (Pages, say) can
 neither manage videos nor upload one: deleting a video also deletes it on Bunny (below).
@@ -170,7 +170,7 @@ The section has no CSV import: its "Replace data" option would delete every vide
 
 Deleting a `BunnyVideo` deletes the video on Bunny **first**. If that fails, the local delete is
 aborted (a `ValidationException` is thrown) and the error is remembered in the session: the next
-time the video is opened, the form shows the error and a "Forceer lokale verwijdering" checkbox.
+time the video is opened, the form shows the error and a "Force a local delete next time" checkbox.
 Ticking it and saving makes the next delete skip the API (a warning is logged, and the remote video
 is left behind for manual cleanup). A record without a GUID is simply deleted locally.
 
@@ -201,6 +201,14 @@ SilverStripe\Core\Injector\Injector:
 API errors surface as Guzzle exceptions.
 
 ## Technical
+
+### Translations
+
+The CMS copy is English by default and translatable: the PHP strings through `lang/*.yml`, the
+upload field's script messages through `client/dist/lang/*.js` (`ss.i18n`, added by the field).
+English and Dutch ship with the module; a CMS user whose interface language is Dutch sees Dutch.
+To add a language, add `lang/<lang>.yml` and `client/dist/lang/<lang>.js` with the same keys, or
+override single keys from your project's own `lang/` files. Up to 1.2 the copy was Dutch only.
 
 ### Requirements
 
