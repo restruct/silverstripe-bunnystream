@@ -56,6 +56,7 @@ class BunnyVideoPermissionsTest extends FunctionalTest
         BunnyVideoPermissionVeto::$denyCreate = false;
         BunnyVideoPermissionVeto::$deny = [];
         VideoAdminAccessVeto::$result = null;
+        VideoAdminAccessVeto::$requireMember = false;
         Injector::inst()->load([BunnyStreamClient::class => ['class' => MockBunnyClient::class]]);
     }
 
@@ -68,6 +69,7 @@ class BunnyVideoPermissionsTest extends FunctionalTest
         BunnyVideoPermissionVeto::$denyCreate = false;
         BunnyVideoPermissionVeto::$deny = [];
         VideoAdminAccessVeto::$result = null;
+        VideoAdminAccessVeto::$requireMember = false;
         MockBunnyClient::reset();
         parent::tearDown();
     }
@@ -319,5 +321,24 @@ class BunnyVideoPermissionsTest extends FunctionalTest
         VideoAdminAccessVeto::$result = true;
         $this->assertCan(true, $editor, 'a VideoAdmin editor, check passed');
         $this->assertCan(false, $this->memberWith('CMS_ACCESS_CMSMain'), 'a Pages-only editor, check passed');
+    }
+
+    /**
+     * #9: a numeric member ID is loaded into a Member before alternateAccessCheck() sees it. The
+     * admin itself passes bare IDs too, so this only shows with a project check that accepts a
+     * Member object only, which the stub stands in for: false for anything else.
+     */
+    public function testANumericMemberIdReachesAlternateAccessCheckAsAMember()
+    {
+        VideoAdminAccessVeto::$requireMember = true;
+        $editor = $this->memberWith('CMS_ACCESS_LeftAndMain');
+        $video = BunnyVideo::create(['VideoGuid' => 'g-1', 'Title' => 'Clip']);
+        $video->write();
+
+        $this->assertTrue((bool) $video->canEdit($editor), 'control: a Member object passes the check');
+        foreach (['canView', 'canEdit', 'canDelete'] as $method) {
+            $this->assertTrue((bool) $video->$method($editor->ID), "$method with the member's ID");
+        }
+        $this->assertTrue((bool) $video->canCreate($editor->ID), "canCreate with the member's ID");
     }
 }

@@ -18,6 +18,8 @@ use SilverStripe\Forms\ReadonlyField;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\ORM\DataObject;
+use SilverStripe\i18n\i18n;
+use Restruct\BunnyStream\Admin\VideoAdmin;
 
 /**
  * BunnyVideo: schema, formatting, player options and embed markup, API sync, usage discovery,
@@ -119,20 +121,47 @@ class BunnyVideoTest extends SapphireTest
     public function testStatusLabelsAndReadiness()
     {
         $expected = [
-            BunnyStreamClient::STATUS_CREATED => 'Aangemaakt',
-            BunnyStreamClient::STATUS_UPLOADED => 'Geüpload',
-            BunnyStreamClient::STATUS_PROCESSING => 'Verwerken...',
-            BunnyStreamClient::STATUS_TRANSCODING => 'Transcoding...',
-            BunnyStreamClient::STATUS_FINISHED => 'Gereed',
-            BunnyStreamClient::STATUS_ERROR => 'Fout',
-            BunnyStreamClient::STATUS_UPLOAD_FAILED => 'Upload mislukt',
-            99 => 'Onbekend',
+            # English defaults since 1.3.0 (#3); Dutch moved to lang/nl.yml
+            BunnyStreamClient::STATUS_CREATED => 'Created',
+            BunnyStreamClient::STATUS_UPLOADED => 'Uploaded',
+            BunnyStreamClient::STATUS_PROCESSING => 'Processing',
+            BunnyStreamClient::STATUS_TRANSCODING => 'Transcoding',
+            BunnyStreamClient::STATUS_FINISHED => 'Ready',
+            BunnyStreamClient::STATUS_ERROR => 'Error',
+            BunnyStreamClient::STATUS_UPLOAD_FAILED => 'Upload failed',
+            99 => 'Unknown',
         ];
         foreach ($expected as $status => $label) {
             $video = BunnyVideo::create(['Status' => $status]);
             $this->assertSame($label, $video->getStatusLabel(), "status $status");
             $this->assertSame($status === BunnyStreamClient::STATUS_FINISHED, $video->isReady(), "isReady for $status");
         }
+    }
+
+    /**
+     * #3: English defaults, Dutch from lang/nl.yml for an nl CMS locale.
+     */
+    public function testCopyIsTranslatedForTheLocale()
+    {
+        $video = BunnyVideo::create(['Status' => BunnyStreamClient::STATUS_FINISHED]);
+        $this->assertSame('Ready', $video->getStatusLabel());
+        $this->assertSame('Title', $video->summaryFields()['Title']);
+        $this->assertSame('Duration', $video->summaryFields()['DurationFormatted']);
+        $this->assertSame('Videos', $video->i18n_plural_name());
+        $this->assertSame('Videos', VideoAdmin::menu_title(VideoAdmin::class, true));
+
+        i18n::with_locale('nl_NL', function () {
+            # Core caches fieldLabels() per class, not per locale: clear it for the switched locale
+            DataObject::reset();
+            $video = BunnyVideo::create(['Status' => BunnyStreamClient::STATUS_FINISHED]);
+            $this->assertSame('Gereed', $video->getStatusLabel());
+            $this->assertSame('Titel', $video->summaryFields()['Title']);
+            $this->assertSame('Duur', $video->summaryFields()['DurationFormatted']);
+            $this->assertSame("Video's", $video->i18n_plural_name());
+            $this->assertSame("Video's", VideoAdmin::menu_title(VideoAdmin::class, true));
+            $this->assertSame('(geen video)', BunnyVideo::create()->getTitle());
+        });
+        DataObject::reset();
     }
 
     public function testReadinessSurvivesADatabaseRoundTrip()
@@ -164,7 +193,7 @@ class BunnyVideoTest extends SapphireTest
     {
         $this->assertSame('My clip', BunnyVideo::create(['Title' => 'My clip', 'VideoGuid' => 'g'])->getTitle());
         $this->assertSame('g', BunnyVideo::create(['VideoGuid' => 'g'])->getTitle());
-        $this->assertSame('(geen video)', BunnyVideo::create()->getTitle());
+        $this->assertSame('(no video)', BunnyVideo::create()->getTitle());
     }
 
     public function testThumbnailImg()
@@ -460,7 +489,7 @@ class BunnyVideoTest extends SapphireTest
         $this->assertCount(1, MockBunnyClient::$history, 'an unfinished video is re-synced on CMS open');
         $banner = $fields->fieldByName('Root.Main.StatusBanner');
         $this->assertInstanceOf(LiteralField::class, $banner);
-        $this->assertStringContainsString('Transcoding... (40%)', $banner->getContent());
+        $this->assertStringContainsString('Transcoding (40%)', $banner->getContent());
         $this->assertNull($fields->fieldByName('Root.Main.VideoPreview'));
     }
 
@@ -499,7 +528,7 @@ class BunnyVideoTest extends SapphireTest
         $fields = $video->getCMSFields();
 
         $tab = $fields->findOrMakeTab('Root.Usages');
-        $this->assertSame('Gebruikt door (1)', $tab->Title());
+        $this->assertSame('Used by (1)', $tab->Title());
         $grid = $fields->dataFieldByName('Usages_' . str_replace('\\', '_', VideoHolder::class));
         $this->assertNotNull($grid);
         $this->assertSame(1, $grid->getList()->count());
@@ -588,7 +617,7 @@ class BunnyVideoTest extends SapphireTest
             $this->fail('A failed remote delete must abort the local delete');
         } catch (\Throwable $e) {
             $this->assertInstanceOf(static::validationExceptionClass(), $e);
-            $this->assertStringContainsString('Verwijderen op Bunny Stream mislukt', $e->getMessage());
+            $this->assertStringContainsString('Deleting on Bunny Stream failed', $e->getMessage());
         }
 
         $this->assertNotNull(BunnyVideo::get()->byID($id), 'the local record is kept');

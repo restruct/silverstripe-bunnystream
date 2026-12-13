@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.3.0 (2026-12-13)
+
+### Changed
+
+- **The CMS copy is translatable, with English defaults**
+  ([#3](https://github.com/restruct/silverstripe-bunnystream/issues/3)). The module shipped Dutch
+  copy written for one project. Every user-facing string (field labels and summary columns through
+  `fieldLabels()`, status labels, help texts, banners, the "Used by (n)" tab, the delete messages,
+  the upload field's buttons, the section's menu title and plural name) now goes through `_t()`
+  with a neutral English default. The Dutch text stays available in `lang/nl.yml`, with its
+  project-specific wording made neutral. The upload field's
+  script messages use `ss.i18n`, with dictionaries in `client/dist/lang/` (`en`, `nl`) that the
+  field adds itself. See UPGRADING.md: code or tests comparing CMS copy now get English unless the
+  locale is Dutch.
+
+### Fixed
+
+- **The help texts of two player options described behaviour the module does not have**
+  ([#12](https://github.com/restruct/silverstripe-bunnystream/issues/12)). "Enforce full watch"
+  promised that seeking is blocked; the module only emits `data-enforce-full-watch="1"` on the
+  player, and enforcing it is up to the site's front-end JavaScript (Bunny has no parameter for
+  it). It now says so. "Start time" said the value was reserved for future use; it is sent to
+  Bunny as `t` today, so the player starts at that point. The docblocks no longer refer to a
+  script that is not part of this module.
+
+### Tests
+
+- A numeric member ID passed to `canView()`/`canEdit()`/`canDelete()`/`canCreate()` reaches
+  `VideoAdmin::alternateAccessCheck()` as a Member object
+  ([#9](https://github.com/restruct/silverstripe-bunnystream/issues/9)); removing the load fails
+  the new test.
+- English defaults and Dutch translations (PHP and script), in the unit suite and a browser spec
+  that switches the CMS user's locale to Dutch.
+
 ## 1.2.0 (2026-10-08)
 
 ### Fixed

@@ -12,7 +12,8 @@ test('an attached video shows its preview and hides the upload controls', async 
     const f = field(page);
     await expect(f.preview).toBeVisible();
     await expect(f.preview).toContainText('Ready video');
-    await expect(f.preview).toContainText('Gereed');
+    // The status line, not the title (which is "Ready video" here)
+    await expect(f.preview.locator('small.text-success')).toHaveText('Ready');
     await expect(f.preview).toContainText('2:05');
     await expect(f.preview.locator('img')).toHaveAttribute('src', /\.b-cdn\.net\/0b0b0b0b-1111-4111-8111-000000000001\/thumbnail\.jpg$/);
     await expect(f.remove).toBeVisible();
@@ -34,7 +35,7 @@ test('tus-js-client is served from the module, not from a CDN', async ({ page })
     expect(external, 'no request to jsDelivr').toEqual([]);
 });
 
-test('"Ontkoppelen" clears the relation; saving keeps it cleared and the video itself stays', async ({ page }) => {
+test('"Detach" clears the relation; saving keeps it cleared and the video itself stays', async ({ page }) => {
     await openHolder(page, 'Unlink target');
     const f = field(page);
     await expect(f.preview).toBeVisible();
@@ -90,7 +91,7 @@ test('an upload without the security token is refused and the controls come back
     const refused = page.waitForResponse((r) => /\/field\/BunnyVideoID\/createUpload/.test(r.url()));
     await f.button.click();
     expect((await refused).status()).toBe(400);
-    await expect(f.status).toContainText('beveiligingstoken ontbreekt of is verlopen');
+    await expect(f.status).toContainText('security token missing or expired');
     await expect(f.button).toBeEnabled();
     await expect(f.file).toBeEnabled();
     await expect(f.hidden).toHaveValue(/^0?$/);
@@ -141,7 +142,7 @@ test('a complete upload sets the new video, and saving links it', async ({ page,
     await f.button.click();
 
     await expect(f.result).toBeVisible();
-    await expect(f.result).toContainText('Video geüpload');
+    await expect(f.result).toContainText('Video uploaded');
     await expect(f.progress).toHaveText('100%');
     await expect(f.hidden).toHaveValue(String(spareId));
     await expect(f.button).toBeDisabled();

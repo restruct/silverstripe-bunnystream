@@ -39,7 +39,8 @@ class BunnyVideo extends DataObject
 {
     private static $table_name = 'BunnyVideo';
     private static $singular_name = 'Video';
-    private static $plural_name = 'Video\'s';
+    # English defaults; translations (eg Dutch "Video's") in lang/*.yml (#3)
+    private static $plural_name = 'Videos';
 
     private static $db = [
         'VideoGuid' => 'Varchar(100)', # Bunny video GUID
@@ -64,13 +65,15 @@ class BunnyVideo extends DataObject
         'PosterImage' => Image::class,
     ];
 
+    # Column titles come from fieldLabels() (translatable): an entry is only localised there
+    # when its title equals its name, so each one is written as name => name (#3).
     private static $summary_fields = [
-        'getThumbnailIMG' => 'Poster',
-        'Title' => 'Titel',
-        'StatusLabel' => 'Status',
-        'DurationFormatted' => 'Duur',
-        'StorageSizeFormatted' => 'Grootte',
-        'DimensionsFormatted' => 'Afmetingen',
+        'getThumbnailIMG' => 'getThumbnailIMG',
+        'Title' => 'Title',
+        'StatusLabel' => 'StatusLabel',
+        'DurationFormatted' => 'DurationFormatted',
+        'StorageSizeFormatted' => 'StorageSizeFormatted',
+        'DimensionsFormatted' => 'DimensionsFormatted',
     ];
 
     # Markup helpers are cast as HTML, so $PlayerIframeHTML in a template renders the player
@@ -191,17 +194,39 @@ class BunnyVideo extends DataObject
         return $this->Status === BunnyStreamClient::STATUS_FINISHED;
     }
 
+    /**
+     * Field labels, translatable (#3). Also the column titles of summary_fields, and the labels
+     * getCMSFields() uses. The keys of the database fields are the ones core uses (db_<Name>).
+     */
+    public function fieldLabels($includerelations = true)
+    {
+        $labels = parent::fieldLabels($includerelations);
+        $labels['Title'] = _t(__CLASS__ . '.db_Title', 'Title');
+        $labels['Description'] = _t(__CLASS__ . '.db_Description', 'Description');
+        $labels['VideoGuid'] = _t(__CLASS__ . '.db_VideoGuid', 'Video GUID');
+        $labels['PosterImage'] = _t(__CLASS__ . '.has_one_PosterImage', 'Poster image');
+        $labels['getThumbnailIMG'] = _t(__CLASS__ . '.Poster', 'Poster');
+        $labels['StatusLabel'] = _t(__CLASS__ . '.Status', 'Status');
+        $labels['DurationFormatted'] = _t(__CLASS__ . '.Duration', 'Duration');
+        $labels['StorageSizeFormatted'] = _t(__CLASS__ . '.Size', 'Size');
+        $labels['DimensionsFormatted'] = _t(__CLASS__ . '.Dimensions', 'Dimensions');
+        $labels['EnforceFullWatch'] = _t(__CLASS__ . '.EnforceFullWatch', 'Enforce full watch');
+        $labels['RememberPosition'] = _t(__CLASS__ . '.RememberPosition', 'Remember position');
+        $labels['StartTime'] = _t(__CLASS__ . '.StartTime', 'Start time (optional)');
+        return $labels;
+    }
+
     public function getStatusLabel(): string
     {
         return match ($this->Status) {
-            BunnyStreamClient::STATUS_CREATED => 'Aangemaakt',
-            BunnyStreamClient::STATUS_UPLOADED => 'Geüpload',
-            BunnyStreamClient::STATUS_PROCESSING => 'Verwerken...',
-            BunnyStreamClient::STATUS_TRANSCODING => 'Transcoding...',
-            BunnyStreamClient::STATUS_FINISHED => 'Gereed',
-            BunnyStreamClient::STATUS_ERROR => 'Fout',
-            BunnyStreamClient::STATUS_UPLOAD_FAILED => 'Upload mislukt',
-            default => 'Onbekend',
+            BunnyStreamClient::STATUS_CREATED => _t(__CLASS__ . '.STATUS_CREATED', 'Created'),
+            BunnyStreamClient::STATUS_UPLOADED => _t(__CLASS__ . '.STATUS_UPLOADED', 'Uploaded'),
+            BunnyStreamClient::STATUS_PROCESSING => _t(__CLASS__ . '.STATUS_PROCESSING', 'Processing'),
+            BunnyStreamClient::STATUS_TRANSCODING => _t(__CLASS__ . '.STATUS_TRANSCODING', 'Transcoding'),
+            BunnyStreamClient::STATUS_FINISHED => _t(__CLASS__ . '.STATUS_FINISHED', 'Ready'),
+            BunnyStreamClient::STATUS_ERROR => _t(__CLASS__ . '.STATUS_ERROR', 'Error'),
+            BunnyStreamClient::STATUS_UPLOAD_FAILED => _t(__CLASS__ . '.STATUS_UPLOAD_FAILED', 'Upload failed'),
+            default => _t(__CLASS__ . '.STATUS_UNKNOWN', 'Unknown'),
         };
     }
 
@@ -251,16 +276,16 @@ class BunnyVideo extends DataObject
      * key can be set), but only these are surfaced in the CMS and acted on
      * when building the embed:
      *
-     *  - enforceFullWatch (bool): client-side seek-clamp — the player may not
-     *    be skipped past the furthest point watched. Emitted as the
-     *    data-enforce-full-watch iframe attribute; enforcement lives in
-     *    video-player-mixin.js (Bunny has no native "disable seek" param).
+     *  - enforceFullWatch (bool): a flag for a client-side seek-clamp (the
+     *    player may not be skipped past the furthest point watched). Emitted
+     *    only as the data-enforce-full-watch iframe attribute; enforcement is
+     *    up to the site's front-end JavaScript, the module does not enforce it
+     *    (Bunny has no native "disable seek" param).
      *  - rememberPosition (bool): real Bunny embed param — resume at last
      *    position. Default true (matches the library-level player config);
      *    set false per-video to override.
      *  - t (string): real Bunny embed param — start offset ("90s", "1h2m3s",
-     *    "hh:mm:ss"). PREPARED for future use (e.g. several questions keyed to
-     *    timestamps of one video); no dedicated UI emphasis yet.
+     *    "hh:mm:ss"). Sent with every embed: the player starts at that point.
      */
     private const KNOWN_PLAYER_OPTIONS = ['enforceFullWatch', 'rememberPosition', 't'];
 
@@ -357,8 +382,9 @@ class BunnyVideo extends DataObject
     }
 
     /**
-     * Behavioural flags emitted as iframe data-attributes (read by
-     * video-player-mixin.js), not as embed query params.
+     * Behavioural flags emitted as iframe data-attributes, not as embed query
+     * params. Nothing in this module reads them: enforcement is up to the
+     * site's front-end JavaScript.
      *
      * @return array<string,string> e.g. ['data-enforce-full-watch' => '1']
      */
@@ -498,7 +524,7 @@ class BunnyVideo extends DataObject
     {
         # Auto-sync metadata from Bunny when video isn't yet finished processing.
         # Bunny processes async (created → uploaded → processing → transcoding → finished),
-        # so admin will see "Onbekend"/0 right after upload — refresh on every CMS open
+        # so admin will see "Unknown"/0 right after upload — refresh on every CMS open
         # until the video reaches a terminal state.
         if ($this->VideoGuid && !$this->isReady() && $this->Status !== BunnyStreamClient::STATUS_ERROR && $this->Status !== BunnyStreamClient::STATUS_UPLOAD_FAILED) {
             try {
@@ -528,7 +554,7 @@ class BunnyVideo extends DataObject
         } elseif ($this->VideoGuid) {
             $fields->addFieldToTab('Root.Main',
                 LiteralField::create('StatusBanner',
-                    '<div class="alert alert-warning">Status: ' . htmlspecialchars($this->getStatusLabel())
+                    '<div class="alert alert-warning">' . htmlspecialchars($this->fieldLabel('StatusLabel')) . ': ' . htmlspecialchars($this->getStatusLabel())
                     . ($this->EncodeProgress ? " ({$this->EncodeProgress}%)" : '') . '</div>'
                 )
             );
@@ -536,8 +562,8 @@ class BunnyVideo extends DataObject
 
         # Editable: title + description
         $fields->addFieldsToTab('Root.Main', [
-            TextField::create('Title', 'Titel'),
-            TextareaField::create('Description', 'Beschrijving')->setRows(3),
+            TextField::create('Title', $this->fieldLabel('Title')),
+            TextareaField::create('Description', $this->fieldLabel('Description'))->setRows(3),
         ]);
 
         # Per-video player options (stored in the PlayerOptions JSON blob via
@@ -546,28 +572,37 @@ class BunnyVideo extends DataObject
         $fields->removeByName('PlayerOptions');
         $fields->addFieldToTab('Root.Main',
             CompositeField::create(
-                HeaderField::create('PlayerOptionsHeader', 'Afspeelopties', 4),
-                CheckboxField::create('EnforceFullWatch', 'Volledig bekijken afdwingen')
-                    ->setDescription('Voorkomt vooruitspoelen — de kijker kan niet verder dan het verst bekeken punt (terugspoelen mag wel).'),
-                CheckboxField::create('RememberPosition', 'Positie onthouden')
-                    ->setDescription('Hervat de video op de laatst bekeken positie (standaard aan).'),
-                TextField::create('StartTime', 'Starttijd (optioneel)')
-                    ->setDescription('Begintijd, bijv. "90s" of "1m30s". Gereserveerd voor toekomstig gebruik (meerdere vragen op één video).')
+                HeaderField::create('PlayerOptionsHeader', _t(__CLASS__ . '.PlayerOptions', 'Player options'), 4),
+                CheckboxField::create('EnforceFullWatch', $this->fieldLabel('EnforceFullWatch'))
+                    ->setDescription(_t(
+                        __CLASS__ . '.EnforceFullWatchDescription',
+                        'Sets data-enforce-full-watch on the player. Enforcing it (no seeking past the furthest point watched) is up to the site\'s front-end JavaScript: Bunny has no parameter that blocks seeking.'
+                    )),
+                CheckboxField::create('RememberPosition', $this->fieldLabel('RememberPosition'))
+                    ->setDescription(_t(
+                        __CLASS__ . '.RememberPositionDescription',
+                        'Resumes the video at the last position watched (on by default).'
+                    )),
+                TextField::create('StartTime', $this->fieldLabel('StartTime'))
+                    ->setDescription(_t(
+                        __CLASS__ . '.StartTimeDescription',
+                        'Start offset, eg "90s" or "1m30s": the player starts at that point.'
+                    ))
             )
         );
 
         # Read-only metadata (synced from Bunny API)
         $fields->addFieldToTab('Root.Main',
             CompositeField::create(
-                HeaderField::create('MetaHeader', 'Metadata', 4),
+                HeaderField::create('MetaHeader', _t(__CLASS__ . '.Metadata', 'Metadata'), 4),
                 FieldGroup::create(
-                    ReadonlyField::create('VideoGuid', 'Video GUID'),
-                    ReadonlyField::create('StatusLabel', 'Status')
+                    ReadonlyField::create('VideoGuid', $this->fieldLabel('VideoGuid')),
+                    ReadonlyField::create('StatusLabel', $this->fieldLabel('StatusLabel'))
                 ),
                 FieldGroup::create(
-                    ReadonlyField::create('DurationFormatted', 'Duur'),
-                    ReadonlyField::create('StorageSizeFormatted', 'Grootte'),
-                    ReadonlyField::create('DimensionsFormatted', 'Afmetingen')
+                    ReadonlyField::create('DurationFormatted', $this->fieldLabel('DurationFormatted')),
+                    ReadonlyField::create('StorageSizeFormatted', $this->fieldLabel('StorageSizeFormatted')),
+                    ReadonlyField::create('DimensionsFormatted', $this->fieldLabel('DimensionsFormatted'))
                 )
             )
         );
@@ -582,7 +617,11 @@ class BunnyVideo extends DataObject
         $usages = $this->getUsages();
         if (!empty($usages)) {
             $usagesTab = $fields->findOrMakeTab('Root.Usages');
-            $usagesTab->setTitle('Gebruikt door (' . array_sum(array_map(fn($u) => $u['Records']->count(), $usages)) . ')');
+            $usagesTab->setTitle(_t(
+                __CLASS__ . '.UsedBy',
+                'Used by ({count})',
+                ['count' => array_sum(array_map(fn($u) => $u['Records']->count(), $usages))]
+            ));
 
             foreach ($usages as $usage) {
                 $shortName = (new \ReflectionClass($usage['ClassName']))->getShortName();
@@ -604,16 +643,22 @@ class BunnyVideo extends DataObject
         if ($lastError !== null) {
             $fields->addFieldToTab('Root.Main',
                 LiteralField::create('BunnyDeleteErrorAlert',
-                    '<div class="alert alert-warning"><strong>Vorige verwijdering mislukte op Bunny Stream:</strong> '
+                    '<div class="alert alert-warning"><strong>'
+                    . htmlspecialchars(_t(__CLASS__ . '.LastDeleteFailed', 'The last delete failed on Bunny Stream:'))
+                    . '</strong> '
                     . htmlspecialchars($lastError)
-                    . '<br>Vink onderstaande optie aan en sla op om bij de volgende verwijderpoging de Bunny API over te slaan '
-                    . '(de remote video blijft dan staan).</div>'
+                    . '<br>'
+                    . htmlspecialchars(_t(
+                        __CLASS__ . '.LastDeleteFailedHelp',
+                        'Tick the option below and save to skip the Bunny API on the next delete (the remote video is then kept).'
+                    ))
+                    . '</div>'
                 ),
                 'Title'
             );
             $fields->addFieldToTab('Root.Main',
                 CheckboxField::create('ForceLocalDelete',
-                    'Forceer lokale verwijdering bij volgende delete (Bunny API overslaan)'
+                    _t(__CLASS__ . '.ForceLocalDelete', 'Force a local delete next time (skip the Bunny API)')
                 ),
                 'Title'
             );
@@ -624,7 +669,7 @@ class BunnyVideo extends DataObject
 
     public function getTitle(): string
     {
-        return $this->getField('Title') ?: $this->VideoGuid ?: '(geen video)';
+        return $this->getField('Title') ?: $this->VideoGuid ?: _t(__CLASS__ . '.NoVideo', '(no video)');
     }
 
     // -------------------------------------------------------------------------
@@ -692,10 +737,14 @@ class BunnyVideo extends DataObject
         } catch (\Throwable $e) {
             $this->setLastDeleteErrorOnSession($e->getMessage());
             $exceptionClass = static::validationExceptionClass();
-            throw new $exceptionClass(
-                "Verwijderen op Bunny Stream mislukt: {$e->getMessage()}. "
-                . "Open de video in beheer en vink 'Forceer lokale verwijdering' aan om alleen lokaal te verwijderen."
-            );
+            throw new $exceptionClass(_t(
+                __CLASS__ . '.DeleteFailed',
+                'Deleting on Bunny Stream failed: {error}. Open the video in the CMS and tick "{option}" to delete it locally only.',
+                [
+                    'error' => $e->getMessage(),
+                    'option' => _t(__CLASS__ . '.ForceLocalDelete', 'Force a local delete next time (skip the Bunny API)'),
+                ]
+            ));
         }
     }
 

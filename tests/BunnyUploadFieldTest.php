@@ -16,6 +16,7 @@ use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
+use SilverStripe\i18n\i18n;
 use SilverStripe\View\Requirements;
 
 /**
@@ -66,6 +67,35 @@ class BunnyUploadFieldTest extends SapphireTest
         return $field;
     }
 
+    /**
+     * #3: the field's copy is English by default and translated per CMS locale; the script's
+     * dictionaries (client/dist/lang) are loaded with it.
+     */
+    public function testCopyIsTranslatableAndTheScriptGetsItsDictionary()
+    {
+        $video = BunnyVideo::create(['VideoGuid' => 'g-1', 'Title' => 'Clip', 'Status' => BunnyStreamClient::STATUS_FINISHED]);
+        $video->write();
+
+        $html = (string) $this->makeField($video->ID)->Field();
+        $this->assertStringContainsString('Detach', $html);
+        $this->assertStringContainsString('Upload video', $html);
+        $this->assertStringNotContainsString('Ontkoppelen', $html);
+        $scripts = implode(' ', array_keys(Requirements::backend()->getJavascript()));
+        $this->assertStringContainsString('client/dist/lang/en.js', $scripts);
+
+        Requirements::clear();
+        $this->controller->popCurrent();
+        $this->controller = null;
+        i18n::with_locale('nl_NL', function () use ($video) {
+            $html = (string) $this->makeField($video->ID)->Field();
+            $this->assertStringContainsString('Ontkoppelen', $html);
+            $this->assertStringContainsString('Video uploaden', $html);
+            $this->assertStringContainsString('Gereed', $html);
+            $scripts = implode(' ', array_keys(Requirements::backend()->getJavascript()));
+            $this->assertStringContainsString('client/dist/lang/nl.js', $scripts);
+        });
+    }
+
     public function testRendersAnEmptyUploadField()
     {
         $field = $this->makeField();
@@ -111,7 +141,7 @@ class BunnyUploadFieldTest extends SapphireTest
         $this->assertStringContainsString('value="' . $video->ID . '"', $html);
         $this->assertStringContainsString('_preview"', $html);
         $this->assertStringContainsString('Holiday &lt;clip&gt;', $html);
-        $this->assertStringContainsString('Gereed', $html);
+        $this->assertStringContainsString('Ready', $html);
         $this->assertStringContainsString('1:05', $html);
         $this->assertStringContainsString('/g-1/thumbnail.jpg', $html);
         # A video is attached: the upload block starts hidden behind the preview

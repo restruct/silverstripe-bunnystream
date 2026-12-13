@@ -1,13 +1,13 @@
 import { test, expect, openVideo, save } from './support';
 
-// The module's VideoAdmin ("Video's", /admin/videos) and a video's edit form.
+// The module's VideoAdmin ("Videos", /admin/videos) and a video's edit form.
 
 test('the video list shows poster, title, status, duration, size and dimensions', async ({ page }) => {
     await page.goto('/admin/videos');
     const row = page.locator('#Form_EditForm tr.ss-gridfield-item', { hasText: 'Ready video' });
     await expect(row).toBeVisible();
     await expect(row.locator('img')).toHaveAttribute('src', /\.b-cdn\.net\/0b0b0b0b-1111-4111-8111-000000000001\/thumbnail\.jpg$/);
-    await expect(row).toContainText('Gereed');
+    await expect(row.locator('td.col-StatusLabel')).toHaveText('Ready');
     await expect(row).toContainText('2:05');
     await expect(row).toContainText('50.0 MB');
     await expect(row).toContainText('1920 × 1080');
@@ -19,8 +19,8 @@ test('a finished video\'s form shows the player and the records that use it', as
     await expect(player).toHaveAttribute('src', /^https:\/\/iframe\.mediadelivery\.net\/embed\/\d+\/0b0b0b0b-1111-4111-8111-000000000001\?/);
     await expect(page.locator('#Form_ItemEditForm_VideoGuid')).toContainText('0b0b0b0b-1111-4111-8111-000000000001');
 
-    // "Gebruikt door (n)": every has_one pointing at this video, found by scanning the data model.
-    const tab = page.getByRole('tab', { name: /^Gebruikt door \(\d+\)$/ });
+    // "Used by (n)": every has_one pointing at this video, found by scanning the data model.
+    const tab = page.getByRole('tab', { name: /^Used by \(\d+\)$/ });
     await tab.click();
     await expect(page.locator('#Root_Usages')).toContainText('With video');
 });
@@ -32,7 +32,7 @@ test('player options saved in the CMS end up in the player URL', async ({ page }
     await expect(player).toHaveAttribute('src', /[?&]autoplay=false(&|$)/);
     await expect(player).toHaveAttribute('src', /[?&]rememberPosition=true(&|$)/);
 
-    // Untick "Positie onthouden", set a start time, save: the reloaded form's player carries both.
+    // Untick "Remember position", set a start time, save: the reloaded form's player carries both.
     const remember = page.locator('#Form_ItemEditForm_RememberPosition');
     if (await remember.isChecked()) await remember.uncheck();
     await page.locator('#Form_ItemEditForm_StartTime').fill('90s');

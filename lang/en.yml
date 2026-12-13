@@ -1,0 +1,51 @@
+en:
+  Restruct\BunnyStream\Admin\VideoAdmin:
+    MENUTITLE: Videos
+  Restruct\BunnyStream\Forms\BunnyUploadField:
+    Remove: Detach
+    RemoveTitle: 'Detach the video - other records that point at this video keep working'
+    Upload: 'Upload video'
+  Restruct\BunnyStream\Model\BunnyVideo:
+    DeleteFailed: 'Deleting on Bunny Stream failed: {error}. Open the video in the CMS and tick "{option}" to delete it locally only.'
+    Dimensions: Dimensions
+    Duration: Duration
+    EnforceFullWatch: 'Enforce full watch'
+    EnforceFullWatchDescription: "Sets data-enforce-full-watch on the player. Enforcing it (no seeking past the furthest point watched) is up to the site's front-end JavaScript: Bunny has no parameter that blocks seeking."
+    ForceLocalDelete: 'Force a local delete next time (skip the Bunny API)'
+    LastDeleteFailed: 'The last delete failed on Bunny Stream:'
+    LastDeleteFailedHelp: 'Tick the option below and save to skip the Bunny API on the next delete (the remote video is then kept).'
+    Metadata: Metadata
+    NoVideo: '(no video)'
+    PLURALNAME: Videos
+    PLURALS:
+      one: 'A Video'
+      other: '{count} Videos'
+    PlayerOptions: 'Player options'
+    Poster: Poster
+    RememberPosition: 'Remember position'
+    RememberPositionDescription: 'Resumes the video at the last position watched (on by default).'
+    SINGULARNAME: Video
+    STATUS_CREATED: Created
+    STATUS_ERROR: Error
+    STATUS_FINISHED: Ready
+    STATUS_PROCESSING: Processing
+    STATUS_TRANSCODING: Transcoding
+    STATUS_UNKNOWN: Unknown
+    STATUS_UPLOADED: Uploaded
+    STATUS_UPLOAD_FAILED: 'Upload failed'
+    Size: Size
+    StartTime: 'Start time (optional)'
+    StartTimeDescription: 'Start offset, eg "90s" or "1m30s": the player starts at that point.'
+    Status: Status
+    UsedBy: 'Used by ({count})'
+    db_Description: Description
+    db_Duration: Duration
+    db_EncodeProgress: 'Encode progress'
+    db_Height: Height
+    db_PlayerOptions: 'Player options'
+    db_Status: Status
+    db_StorageSize: 'Storage size'
+    db_Title: Title
+    db_VideoGuid: 'Video GUID'
+    db_Width: Width
+    has_one_PosterImage: 'Poster image'

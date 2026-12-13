@@ -1,5 +1,18 @@
 # Upgrading
 
+## 1.2 -> 1.3
+
+**The CMS copy is English by default** (#3). Up to 1.2 it was Dutch only. A CMS user whose
+interface language is Dutch (Member `Locale` `nl_NL`, or `i18n.default_locale` when the member has
+none) still sees Dutch, from the module's `lang/nl.yml` and `client/dist/lang/nl.js`; everyone else
+now sees English. Flush after upgrading so the new language files are found.
+
+Code or tests that compared CMS copy are affected: `getStatusLabel()` (eg "Ready" instead of
+"Gereed"), `getTitle()` without title or GUID ("(no video)"), the delete error message, the
+"Used by (n)" tab title and the summary column titles follow the locale. `VideoAdmin.menu_title`
+and `BunnyVideo.plural_name` are now `Videos` (Dutch `Video's` through the translation); a project
+that set its own value in YAML keeps it.
+
 ## 0.1.x -> 1.0
 
 **1.0 supports Silverstripe 5 and 6** from one line. On Silverstripe 5 it is a drop-in upgrade.

@@ -2,7 +2,7 @@
  * BunnyUploadField client behaviour.
  *
  * Initialises each .bunny-upload-field wrapper:
- *  - Wires the Ontkoppelen button to clear the relation
+ *  - Wires the Detach (remove) button to clear the relation
  *  - Drives direct-to-Bunny TUS uploads (tus-js-client must be loaded by PHP)
  *  - Notifies UncleCheese DisplayLogic when the hidden BunnyVideoID value
  *    changes (its JS only listens to text/email/number inputs natively, so
@@ -14,6 +14,19 @@
  * panel navigation anyway.
  */
 (function() {
+    // Translated message (#3): ss.i18n with the dictionaries in client/dist/lang, which
+    // BunnyUploadField adds through Requirements::add_i18n_javascript(). Falls back to the
+    // English default when ss.i18n is not there (eg the field outside the CMS).
+    function t(key, fallback, values) {
+        var text = (window.ss && window.ss.i18n) ? window.ss.i18n._t('BunnyUploadField.' + key, fallback) : fallback;
+        if (values) {
+            text = (window.ss && window.ss.i18n && window.ss.i18n.inject)
+                ? window.ss.i18n.inject(text, values)
+                : text.replace(/\{(\w+)\}/g, function (m, name) { return name in values ? values[name] : m; });
+        }
+        return text;
+    }
+
     // Minimal DisplayLogic evaluator. The CMS-loaded jquery.entwine isn't
     // reachable from our standalone script (window.jQuery has no entwine
     // methods — different jQuery instance under webpack), so we can't call
@@ -143,7 +156,7 @@
 
             uploadBtn.disabled = true;
             fileInput.disabled = true;
-            if (statusEl) statusEl.textContent = 'Voorbereiden...';
+            if (statusEl) statusEl.textContent = t('Preparing', 'Preparing');
             if (progressEl) progressEl.style.display = 'block';
 
             // The field's Link() can already carry a query string (e.g. ?stage=Stage), so the
@@ -165,19 +178,19 @@
                 // unreadable "Unexpected token" message, so turn the status into a readable one;
                 // the .catch() below shows it in the status line and re-enables the controls.
                 if (!r.ok) {
-                    var msg = 'upload kon niet worden gestart (HTTP ' + r.status + ')';
+                    var msg = t('StartFailed', 'the upload could not be started (HTTP {status})', { status: r.status });
                     if (r.status === 403) {
-                        msg = 'geen rechten om video\'s te uploaden (HTTP 403)';
+                        msg = t('NoPermission', 'no permission to upload videos (HTTP 403)');
                     } else if (r.status === 400) {
-                        msg = 'beveiligingstoken ontbreekt of is verlopen, herlaad de pagina (HTTP 400)';
+                        msg = t('TokenInvalid', 'security token missing or expired, reload the page (HTTP 400)');
                     }
                     throw new Error(msg);
                 }
                 return r.json();
             })
             .then(function(data) {
-                if (!data.tusEndpoint) throw new Error('Geen upload endpoint ontvangen');
-                if (statusEl) statusEl.textContent = 'Uploaden...';
+                if (!data.tusEndpoint) throw new Error(t('NoEndpoint', 'no upload endpoint received'));
+                if (statusEl) statusEl.textContent = t('Uploading', 'Uploading');
 
                 var upload = new tus.Upload(file, {
                     endpoint: data.tusEndpoint,
@@ -186,7 +199,7 @@
                     headers: data.tusHeaders,
                     metadata: { filetype: file.type, title: file.name },
                     onError: function(error) {
-                        if (statusEl) statusEl.textContent = 'Upload mislukt: ' + error.message;
+                        if (statusEl) statusEl.textContent = t('UploadFailed', 'Upload failed: {message}', { message: error.message });
                         uploadBtn.disabled = false;
                         fileInput.disabled = false;
                         if (progressEl) progressEl.style.display = 'none';
@@ -207,7 +220,7 @@
                         }
                         if (statusEl) statusEl.textContent = '';
                         if (resultEl) {
-                            resultEl.textContent = 'Video geüpload — sla deze vraag op om de koppeling te bevestigen';
+                            resultEl.textContent = t('Uploaded', 'Video uploaded - save this record to confirm the link');
                             resultEl.style.display = 'block';
                         }
                         // Lock the upload UI so another file can't be picked while a video is pending.
@@ -219,7 +232,7 @@
                 upload.start();
             })
             .catch(function(err) {
-                if (statusEl) statusEl.textContent = 'Fout: ' + err.message;
+                if (statusEl) statusEl.textContent = t('Error', 'Error: {message}', { message: err.message });
                 uploadBtn.disabled = false;
                 fileInput.disabled = false;
                 if (progressEl) progressEl.style.display = 'none';
