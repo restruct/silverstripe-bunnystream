@@ -20,7 +20,7 @@ class VideoAdminTest extends FunctionalTest
     # session-manager's LoginSession table when that module is installed (recipe-cms has it).
     protected $usesDatabase = true;
 
-    # The edit form's "Gebruikt door" tab (getCMSFields() -> getUsages()) scans every has_one to
+    # The edit form's "Used by" tab (getCMSFields() -> getUsages()) scans every has_one to
     # BunnyVideo, which includes this TestOnly stub, so its table must exist. Without declaring it
     # here the test passed only when an earlier test class in the run had built that table.
     protected static $extra_dataobjects = [
@@ -79,7 +79,7 @@ class VideoAdminTest extends FunctionalTest
 
         $this->assertSame(200, $response->getStatusCode());
         $body = $response->getBody();
-        $this->assertStringContainsString('Afspeelopties', $body);
+        $this->assertStringContainsString('Player options', $body);
         $this->assertStringContainsString('name="EnforceFullWatch"', $body);
         $this->assertStringContainsString('iframe.mediadelivery.net/embed/', $body);
         $this->assertCount(0, MockBunnyClient::$history, 'a finished video is not re-synced');

@@ -111,7 +111,7 @@ class BunnyUploadFieldTest extends SapphireTest
         $this->assertStringContainsString('value="' . $video->ID . '"', $html);
         $this->assertStringContainsString('_preview"', $html);
         $this->assertStringContainsString('Holiday &lt;clip&gt;', $html);
-        $this->assertStringContainsString('Gereed', $html);
+        $this->assertStringContainsString('Ready', $html);
         $this->assertStringContainsString('1:05', $html);
         $this->assertStringContainsString('/g-1/thumbnail.jpg', $html);
         # A video is attached: the upload block starts hidden behind the preview
