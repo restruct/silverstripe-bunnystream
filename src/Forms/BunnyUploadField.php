@@ -132,6 +132,12 @@ class BunnyUploadField extends FormField
                 $duration = $BunnyVideo->getDurationFormatted();
                 $posterUrl = $BunnyVideo->VideoGuid ? htmlspecialchars($BunnyVideo->getThumbnailUrl()) : '';
                 $statusClass = $BunnyVideo->isReady() ? 'text-success' : 'text-warning';
+                # Translatable copy (#3), escaped for the attribute and the text it lands in
+                $removeTitle = htmlspecialchars(_t(
+                    __CLASS__ . '.RemoveTitle',
+                    'Detach the video - other records that point at this video keep working'
+                ));
+                $removeLabel = htmlspecialchars(_t(__CLASS__ . '.Remove', 'Detach'));
 
                 # Hybrid BS4/5 classes (mr-/me-, ml-/ms-, font-weight-bold/fw-semibold) so this
                 # module renders correctly on both SS5 (BS4) and SS6 (BS5) without changes.
@@ -147,8 +153,8 @@ class BunnyUploadField extends FormField
             <small class="{$statusClass}">{$status}</small>
             <small class="text-muted ms-2 ml-2">{$duration}</small>
         </div>
-        <button type="button" id="{$fieldId}_remove" class="btn btn-sm btn-outline-danger ms-2 ml-2" title="Video ontkoppelen — andere vragen die naar deze video verwijzen blijven werken">
-            <i class="font-icon-cancel"></i> Ontkoppelen
+        <button type="button" id="{$fieldId}_remove" class="btn btn-sm btn-outline-danger ms-2 ml-2" title="{$removeTitle}">
+            <i class="font-icon-cancel"></i> {$removeLabel}
         </button>
     </div>
 EXISTING;
@@ -173,6 +179,9 @@ EXISTING;
         # a new 4.x publish or a tampered CDN response can no longer change what runs here, and the
         # CMS needs no third-party origin (issue #5). Update procedure: the README next to the file.
         Requirements::javascript('restruct/silverstripe-bunnystream:client/dist/js/vendor/tus-js-client/tus.min.js');
+        # Translations of the script's messages (#3): en.js plus the CMS locale's file, if there is one.
+        # They need ss.i18n, which the CMS loads before any field's requirements.
+        Requirements::add_i18n_javascript('restruct/silverstripe-bunnystream:client/dist/lang');
         Requirements::javascript('restruct/silverstripe-bunnystream:client/dist/js/bunny-upload-field.js');
 
         # Render-time config travels via data-* attributes; the static JS reads them
@@ -189,6 +198,8 @@ EXISTING;
         # empty, the JS then sends no SecurityID, and the check passes by design.
         $safeToken = htmlspecialchars((string) SecurityToken::inst()->getValue());
 
+        $uploadLabel = htmlspecialchars(_t(__CLASS__ . '.Upload', 'Upload video'));
+
         $html = <<<HTML
 <div id="{$fieldId}_wrapper" class="bunny-upload-field" data-field-id="{$safeFieldId}" data-create-url="{$safeCreateUrl}" data-security-token="{$safeToken}">
     <input type="hidden" name="{$safeName}" id="{$fieldId}" value="{$safeValue}" />
@@ -199,7 +210,7 @@ EXISTING;
             <input type="file" id="{$fieldId}_file" accept="video/*" class="form-control" aria-describedby="{$fieldId}_btn" style="padding:.35rem;" />
             <!-- SS CMS bundles Bootstrap 4: input-group children need the input-group-append wrapper to flush -->
             <div class="input-group-append">
-                <button type="button" id="{$fieldId}_btn" class="btn btn-outline-info" disabled>Video uploaden</button>
+                <button type="button" id="{$fieldId}_btn" class="btn btn-outline-info" disabled>{$uploadLabel}</button>
             </div>
         </div>
         <div id="{$fieldId}_status" class="text-muted small mt-1"></div>

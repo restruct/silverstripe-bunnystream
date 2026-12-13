@@ -18,6 +18,8 @@ use SilverStripe\Forms\ReadonlyField;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\ORM\DataObject;
+use SilverStripe\i18n\i18n;
+use Restruct\BunnyStream\Admin\VideoAdmin;
 
 /**
  * BunnyVideo: schema, formatting, player options and embed markup, API sync, usage discovery,
@@ -134,6 +136,32 @@ class BunnyVideoTest extends SapphireTest
             $this->assertSame($label, $video->getStatusLabel(), "status $status");
             $this->assertSame($status === BunnyStreamClient::STATUS_FINISHED, $video->isReady(), "isReady for $status");
         }
+    }
+
+    /**
+     * #3: English defaults, Dutch from lang/nl.yml for an nl CMS locale.
+     */
+    public function testCopyIsTranslatedForTheLocale()
+    {
+        $video = BunnyVideo::create(['Status' => BunnyStreamClient::STATUS_FINISHED]);
+        $this->assertSame('Ready', $video->getStatusLabel());
+        $this->assertSame('Title', $video->summaryFields()['Title']);
+        $this->assertSame('Duration', $video->summaryFields()['DurationFormatted']);
+        $this->assertSame('Videos', $video->i18n_plural_name());
+        $this->assertSame('Videos', VideoAdmin::menu_title(VideoAdmin::class, true));
+
+        i18n::with_locale('nl_NL', function () {
+            # Core caches fieldLabels() per class, not per locale: clear it for the switched locale
+            DataObject::reset();
+            $video = BunnyVideo::create(['Status' => BunnyStreamClient::STATUS_FINISHED]);
+            $this->assertSame('Gereed', $video->getStatusLabel());
+            $this->assertSame('Titel', $video->summaryFields()['Title']);
+            $this->assertSame('Duur', $video->summaryFields()['DurationFormatted']);
+            $this->assertSame("Video's", $video->i18n_plural_name());
+            $this->assertSame("Video's", VideoAdmin::menu_title(VideoAdmin::class, true));
+            $this->assertSame('(geen video)', BunnyVideo::create()->getTitle());
+        });
+        DataObject::reset();
     }
 
     public function testReadinessSurvivesADatabaseRoundTrip()

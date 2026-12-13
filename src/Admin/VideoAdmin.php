@@ -12,7 +12,8 @@ use SilverStripe\Admin\ModelAdmin;
 class VideoAdmin extends ModelAdmin
 {
     private static $url_segment = 'videos';
-    private static $menu_title = 'Video\'s';
+    # English default; translated through the VideoAdmin.MENUTITLE key (eg Dutch "Video's", #3)
+    private static $menu_title = 'Videos';
     private static $menu_icon_class = 'font-icon-block-media';
     private static $menu_priority = -1;
 

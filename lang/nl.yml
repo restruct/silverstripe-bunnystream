@@ -1,0 +1,44 @@
+nl:
+  Restruct\BunnyStream\Admin\VideoAdmin:
+    MENUTITLE: "Video's"
+  Restruct\BunnyStream\Forms\BunnyUploadField:
+    Remove: Ontkoppelen
+    RemoveTitle: 'Video ontkoppelen - andere records die naar deze video verwijzen blijven werken'
+    Upload: 'Video uploaden'
+  Restruct\BunnyStream\Model\BunnyVideo:
+    DeleteFailed: 'Verwijderen op Bunny Stream mislukt: {error}. Open de video in beheer en vink "{option}" aan om alleen lokaal te verwijderen.'
+    Dimensions: Afmetingen
+    Duration: Duur
+    EnforceFullWatch: 'Volledig bekijken afdwingen'
+    EnforceFullWatchDescription: 'Zet data-enforce-full-watch op de speler. Het afdwingen (niet verder spoelen dan het verst bekeken punt) moet de front-end JavaScript van de site doen: Bunny kent geen parameter om vooruitspoelen te blokkeren.'
+    ForceLocalDelete: 'Forceer lokale verwijdering bij volgende delete (Bunny API overslaan)'
+    LastDeleteFailed: 'Vorige verwijdering mislukte op Bunny Stream:'
+    LastDeleteFailedHelp: 'Vink onderstaande optie aan en sla op om bij de volgende verwijderpoging de Bunny API over te slaan (de remote video blijft dan staan).'
+    Metadata: Metadata
+    NoVideo: '(geen video)'
+    PLURALNAME: "Video's"
+    PLURALS:
+      one: 'Een video'
+      other: "{count} video's"
+    PlayerOptions: Afspeelopties
+    Poster: Poster
+    RememberPosition: 'Positie onthouden'
+    RememberPositionDescription: 'Hervat de video op de laatst bekeken positie (standaard aan).'
+    SINGULARNAME: Video
+    STATUS_CREATED: Aangemaakt
+    STATUS_ERROR: Fout
+    STATUS_FINISHED: Gereed
+    STATUS_PROCESSING: Verwerken
+    STATUS_TRANSCODING: Transcoding
+    STATUS_UNKNOWN: Onbekend
+    STATUS_UPLOADED: Geüpload
+    STATUS_UPLOAD_FAILED: 'Upload mislukt'
+    Size: Grootte
+    StartTime: 'Starttijd (optioneel)'
+    StartTimeDescription: 'Begintijd, bijv. "90s" of "1m30s": de speler start op dat punt.'
+    Status: Status
+    UsedBy: 'Gebruikt door ({count})'
+    db_Description: Beschrijving
+    db_Title: Titel
+    db_VideoGuid: 'Video GUID'
+    has_one_PosterImage: Posterafbeelding
