@@ -1,0 +1,8 @@
+---
+Name: bnb-browser-routes
+After: '#rootroutes'
+---
+# Browser-test fixture only: the locale switch of the i18n spec (BnBLocaleController)
+SilverStripe\Control\Director:
+  rules:
+    'bnb-browser-locale': 'Restruct\BnBrowser\BnBLocaleController'
